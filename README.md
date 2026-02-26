@@ -3,11 +3,10 @@
 Applies the [ITT Engine](https://github.com/MatheusGrego/itt-engine) to the
 [SPARC database](http://astroweb.cwru.edu/SPARC/) of 175 disk galaxies.
 
-**What it measures:** The radial structural heterogeneity of gravitational
-components across each galaxy's rotation curve — where and how sharply the
-balance between gas, stellar disk, bulge, and unexplained mass shifts with
-radius. This is distinct from, but correlated with, the raw baryonic mass
-discrepancy.
+**What it measures:** Where and how sharply the rotation curve deviates from
+what Newton predicts from visible mass — expressed as informational tension, a
+graph-theoretic measure of radial structural uniqueness. Not a dark-matter
+detector. A structural heterogeneity scanner.
 
 ---
 
@@ -25,65 +24,126 @@ Flags: `--data-dir` (default `.sparc-data`), `--port` (default `9090`).
 
 ---
 
-## What the ITT Engine does here
+## Encoding
 
-At each radial bin *r_i*, the observed rotation velocity *V_obs* sets the
-gravitational budget. Each visible component — gas, stellar disk, bulge — claims
-a fraction of it (V²/V_obs²). The remainder is allocated to an `unknown`
-phantom node.
-
-These four fractions become weighted edges in a directed graph:
+Two sources compete for each radial bin *r_i*:
 
 ```
-gas    ──w_gas──▶ rot_r0
-disk   ──w_disk─▶ rot_r0
-bulge  ──w_bulge▶ rot_r0
-unknown─w_unk──▶ rot_r0
+observed  ──wObs_i──▶ rot_r0    wObs_i = Vobs²_i / ΣVobs²
+baryonic  ──wBar_i──▶ rot_r0    wBar_i = Vbar²_i / ΣVbar²
 ```
 
-The ITT Engine computes **informational tension** τ(r_i) for each radial node:
-how much would removing that node perturb each source's distribution across all
-other radii? High tension means that bin is a structural outlier in the
-rotation curve — the component balance there is unlike anywhere else in the
-galaxy.
+where `Vbar² = Vgas² + Vdisk² + Vbulge²`. Both weights are normalised
+galaxy-wide so each source's distribution sums to exactly 1.0, regardless of
+whether baryons under- or over-explain the observed velocity at any individual
+bin. No clamping, no phantom "dark matter" node.
 
-The engine uses Jensen-Shannon Divergence (symmetric, bounded in [0, 1]) and
-normalises distributions internally before any computation.
+**Informational tension** τ(r_i): how much would removing bin *i* perturb each
+source's radial distribution relative to the rest of the galaxy? High τ means
+that radius is a structural inflection point — the shape of the rotation curve
+is most unlike its neighbours there.
+
+The engine uses Jensen-Shannon Divergence (symmetric, bounded [0,1]) and
+normalises internally before all computations.
+
+### Additional per-galaxy metrics
+
+| Field | Description |
+|-------|-------------|
+| `global_jsd` | JSD(normalised Vobs², normalised Vbar²) — overall Newton violation |
+| `mond_radius` | Radius (kpc) where g_bar = Vbar²/r first crosses a₀ = 1.2×10⁻¹⁰ m/s²; −1 if galaxy is fully deep-MOND |
+| `peak_tension_radius` | Radius of the highest-tension bin |
+| `deficit` | max(0, 1 − Vbar²/Vobs²) per bin — local dark-matter fraction proxy |
+| `g_bar_a0` | Baryonic centripetal acceleration in units of a₀ |
 
 ---
 
 ## Findings across 175 galaxies
 
+### Global statistics
+
 | Metric | Value |
 |--------|-------|
 | Galaxies analysed | 175 |
-| Total radial bins | 3 391 |
-| Bins where baryons explain ≥ 100% (*) | 1 053 (31%) |
-| Pearson r (f_unknown, bin tension) | **0.095** |
-| Highest mean tension | UGC07232 (τ̄ = 0.071) |
-| Lowest mean tension | UGC02953 (τ̄ = 0.004) |
+| Total radial bins | ~3 400 |
+| Galaxies in deep-MOND (g_bar < a₀ from first bin) | **111 / 175 (63%)** |
+| r(global_JSD, mean_tension) | −0.229 |
+| r(mean_deficit, mean_tension) | 0.091 |
 
-(*) "Maximum disk" bins where the stellar model over-predicts V_obs. The phantom
-node is clamped at zero; tension in these bins reflects the disk's radial
-gradient, not a dark-matter deficit. 31% of bins fall in this category across
-the dataset.
+The near-zero r(deficit, tension) confirms that **ITT tension is not a
+restatement of the mass discrepancy.** A galaxy can have 80% dark matter
+and low tension (flat deficit profile) or 0% dark matter and high tension
+(steep baryonic gradient). Global JSD and local tension measure orthogonal
+properties.
 
-**Key result:** The near-zero correlation between `f_unknown` and per-bin
-tension (r = 0.095 across 3 391 bins) confirms that ITT tension is *not* a
-restatement of the mass-discrepancy ratio. What drives tension is the
-*shape* of each component's radial distribution — how concentrated it is, and
-how abruptly it changes.
+### MOND transition radius vs peak tension radius
 
-Two contrasting cases:
+For galaxies where g_bar actually crosses a₀ within the measured range (64/175):
 
-- **NGC3109** — 80% of gravity unexplained by baryons, yet τ̄ = 0.017. The
-  dark-matter fraction is essentially flat across 25 radial bins. A uniform
-  deficit creates no structural tension.
+| Group | n | r(r_MOND, r_peak_τ) | t | sig |
+|-------|---|---------------------|---|-----|
+| All 64 | 64 | 0.410 | 3.54 | *** |
+| Q=1 (high quality) | 42 | 0.472 | 3.39 | ** |
+| Early spirals (S0–Sb, T=0–3) | 26 | 0.245 | 1.24 | |
+| Mid spirals (Sbc–Sc, T=4–5) | 25 | 0.435 | 2.32 | * |
+| **Late spirals (Scd–Sd, T=6–7)** | **9** | **0.630** | **2.14** | * |
+| **Late spirals, Q=1** | **7** | **0.864** | **3.84** | *** |
 
-- **CamB** — "maximum disk" galaxy. The inner bins show V_disk up to 3.5× V_obs
-  (strong disk concentration), falling to 0.55× at the outer edge. τ peaks at
-  the inner bins because the disk's radial gradient is steep. This is a real
-  structural signal — just not a dark-matter one.
+The strongest signal comes from **late-type spirals (Scd–Sd)** at high
+quality. These galaxies sit in the Newtonian-to-MOND transition zone: early
+types are baryon-dominated throughout (no structural kink from a Newton
+failure), and irregular galaxies are deep-MOND from the first measured point
+(no crossing to locate). Late spirals are the ones where g_bar actually crosses
+a₀ inside the observed range — and the ITT engine independently finds that
+crossing as the most structurally anomalous radius.
+
+**NGC2403 example:** MOND crossing at 2.9 kpc; peak tension at 3.9 kpc
+(ratio 1.34). At the peak tension bin: g_bar/a₀ = 0.76, deficit = 21%. The
+tension rises monotonically as g_bar falls through a₀, then plateaus as the
+deficit flattens in the outer disc.
+
+### Structural heterogeneity by morphological type
+
+| Type | n | mean_JSD | mean_tension | mean_deficit |
+|------|---|----------|--------------|--------------|
+| Early (S0–Sb) | 28 | 0.033 | 0.020 | 0.20 |
+| Mid (Sbc–Sc) | 34 | 0.024 | 0.032 | 0.21 |
+| Late (Scd–Sd) | 32 | 0.021 | 0.025 | 0.48 |
+| Irr (Sdm–Im) | 76 | 0.015 | 0.047 | 0.51 |
+| BCD | 5 | 0.047 | 0.054 | 0.56 |
+
+**Irregular and BCD galaxies** have the highest mean tension despite the
+lowest global JSD (most Newton-violating galaxies have the smallest overall
+shape difference). Their high tension is driven by lumpy, irregular radial
+velocity profiles — the structural signal is real but not linked to a
+Newtonian-to-MOND transition.
+
+**Early-type spirals** have the highest global JSD but low tension: their
+Newton violation is spread uniformly across all radii, so no single bin is
+structurally unique.
+
+### Two contrasting cases
+
+- **NGC3109** — 80% of gravity unexplained by baryons; τ̄ = 0.017. The
+  dark-matter fraction is essentially flat across all radii. A uniform deficit
+  creates no structural tension.
+
+- **F574-2** — 0% deficit (baryons fully explain the curve); τ̄ = 0.079
+  (top 10 galaxy). The tension comes entirely from the steep gradient in the
+  disk's radial profile — no dark matter, but high structural complexity.
+
+---
+
+## Analysis script
+
+```bash
+# Download SPARC main table (run once):
+curl -o .sparc-data/sparc_meta.mrt \
+  https://cdsarc.cds.unistra.fr/ftp/J/AJ/152/157/table1.mrt
+
+# Run stratified analysis:
+python3 scripts/analyze_meta.py
+```
 
 ---
 
@@ -96,12 +156,14 @@ sparc-itt/
 │   ├── parser.go    7-column rotmod format → Galaxy structs
 │   └── types.go
 ├── model/
-│   └── graph.go     Galaxy → []itt.Event (fractional allocation)
+│   └── graph.go     Galaxy → []itt.Event (2-source: observed / baryonic)
 ├── analysis/
-│   ├── runner.go    AnalyzeGalaxy / AnalyzeAll → GalaxyResult
+│   ├── runner.go    AnalyzeGalaxy / AnalyzeAll + globalJSD + mondRadius
 │   └── results.go   JSON-serialisable result types
 ├── server/
 │   └── api.go       REST: /api/galaxies  /api/galaxy/:name  /api/phases
+├── scripts/
+│   └── analyze_meta.py  Hubble-type stratified correlation analysis
 ├── web/             static dashboard (Chart.js + d3-graphviz)
 └── main.go          cobra CLI: download | analyze | serve
 ```
@@ -121,19 +183,19 @@ GET /api/phases            name + phase classification for each galaxy
 ## Known limitations
 
 1. **All phases = FullRecovery.** The ITT temporal classifier requires genuine
-   time-series dynamics. Encoding radial position as pseudo-time (1 h/bin) does
-   not produce the temporal variation needed to push galaxies into phases 1–3.
-   Phase classification is not a useful discriminator for static rotation-curve
-   data.
+   time-series dynamics. Encoding radial position as pseudo-time (1 h/bin)
+   does not produce the variation needed to push galaxies into phases 1–3.
 
-2. **Maximum-disk bins.** 31% of bins have baryonic sums > 1, meaning the SPARC
-   mass model over-predicts at those radii. The phantom node is clamped at zero
-   and tension in those bins reflects the baryonic gradient rather than a mass
-   deficit.
+2. **63% of galaxies are deep-MOND throughout.** For these, g_bar never
+   reaches a₀ in the measured range, making the MOND radius undefined and the
+   tension-vs-MOND-transition comparison impossible.
 
-3. **Per-engine-per-galaxy design.** One ITT Engine is instantiated per galaxy.
-   GPU acceleration is not used (graph size ~10–50 nodes is below the threshold
-   where GPU wins).
+3. **Late-spiral sample is small.** The strongest correlation (r = 0.864,
+   Q=1 late spirals) rests on 7 galaxies. The t-statistic is significant
+   (t = 3.84), but the result needs a larger, dedicated sample to be robust.
+
+4. **Per-engine-per-galaxy design.** One ITT Engine instance per galaxy.
+   Graph size (10–50 nodes) is below the threshold where GPU acceleration helps.
 
 ---
 

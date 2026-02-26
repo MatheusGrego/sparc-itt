@@ -49,6 +49,135 @@ function updateChips(g) {
 }
 
 /* ── Stubs (filled in later tasks) ── */
-function drawGalaxyMap(g)  { /* Task 4 */ }
 function renderCharts(g)   { /* Task 5 */ }
 function renderGraph(g)    { /* Task 6 */ }
+
+/* ── Plasma colormap ── */
+// Maps t in [0,1] to RGB string. 3-stop: black → purple → orange-red
+function plasmaColor(t) {
+  let r, g, b;
+  if (t <= 0.5) {
+    const s = t * 2;
+    r = Math.round(13  + s * (123 - 13));
+    g = Math.round(27  + s * (45  - 27));
+    b = Math.round(42  + s * (139 - 42));
+  } else {
+    const s = (t - 0.5) * 2;
+    r = Math.round(123 + s * (255 - 123));
+    g = Math.round(45  + s * (69  - 45));
+    b = Math.round(139 + s * (0   - 139));
+  }
+  return `rgb(${r},${g},${b})`;
+}
+
+/* ── Galaxy polar map ── */
+function drawGalaxyMap(g) {
+  const canvas = document.getElementById('galaxy-canvas');
+  const ctx    = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H / 2;
+  const maxR = 185;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0a0a14';
+  ctx.fillRect(0, 0, W, H);
+
+  if (!g.bins || g.bins.length === 0) return;
+
+  const bins = g.bins;
+  const rMax = bins[bins.length - 1].radius;
+  const tMax = Math.max(...bins.map(b => b.tension));
+  const tMin = Math.min(...bins.map(b => b.tension));
+  const tRange = tMax - tMin || 1;
+
+  function logPx(r) {
+    if (r <= 0) return 0;
+    return Math.log(r + 1) / Math.log(rMax + 1) * maxR;
+  }
+
+  for (let i = 0; i < bins.length; i++) {
+    const bin = bins[i];
+    const inner = i === 0 ? 0 : logPx(bins[i - 1].radius);
+    const outer = logPx(bin.radius);
+    if (outer <= inner) continue;
+
+    const t = (bin.tension - tMin) / tRange;
+    ctx.beginPath();
+    ctx.arc(cx, cy, outer, 0, 2 * Math.PI);
+    ctx.arc(cx, cy, inner, 0, 2 * Math.PI, true);
+    ctx.fillStyle = plasmaColor(t);
+    ctx.fill();
+  }
+
+  // MOND radius ring (cyan)
+  if (g.mond_radius > 0) {
+    const rPx = logPx(g.mond_radius);
+    ctx.beginPath();
+    ctx.arc(cx, cy, rPx, 0, 2 * Math.PI);
+    ctx.strokeStyle = '#00e5ff';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+    ctx.stroke();
+  }
+
+  // Peak tension ring (gold dashed)
+  if (g.peak_tension_radius > 0) {
+    const rPx = logPx(g.peak_tension_radius);
+    ctx.beginPath();
+    ctx.arc(cx, cy, rPx, 0, 2 * Math.PI);
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  canvas._bins = bins;
+  canvas._rMax = rMax;
+  canvas._maxR = maxR;
+}
+
+/* ── Canvas hover tooltip ── */
+(function setupHover() {
+  const canvas = document.getElementById('galaxy-canvas');
+  const tooltip = document.createElement('div');
+  tooltip.style.cssText =
+    'position:fixed;background:#111124;border:1px solid #1f1f3a;padding:6px 10px;' +
+    'font-size:11px;font-family:monospace;color:#c8d0e0;pointer-events:none;' +
+    'display:none;z-index:100;white-space:pre;line-height:1.6';
+  document.body.appendChild(tooltip);
+
+  canvas.addEventListener('mousemove', e => {
+    if (!canvas._bins) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left - canvas.width / 2;
+    const my = e.clientY - rect.top  - canvas.height / 2;
+    const dist = Math.sqrt(mx * mx + my * my);
+    const rMax = canvas._rMax, maxR = canvas._maxR;
+    const rKpc = Math.exp(dist / maxR * Math.log(rMax + 1)) - 1;
+
+    const bins = canvas._bins;
+    let closest = null, minDiff = Infinity;
+    for (const b of bins) {
+      const d = Math.abs(b.radius - rKpc);
+      if (d < minDiff) { minDiff = d; closest = b; }
+    }
+
+    if (closest && dist <= maxR) {
+      tooltip.style.display = 'block';
+      tooltip.style.left = (e.clientX + 14) + 'px';
+      tooltip.style.top  = (e.clientY - 10) + 'px';
+      tooltip.textContent =
+        `r = ${closest.radius.toFixed(2)} kpc\n` +
+        `τ = ${closest.tension.toFixed(5)}\n` +
+        `g_bar/a₀ = ${closest.g_bar_a0.toFixed(3)}\n` +
+        `deficit = ${(closest.deficit * 100).toFixed(1)}%`;
+    } else {
+      tooltip.style.display = 'none';
+    }
+  });
+
+  canvas.addEventListener('mouseleave', () => {
+    tooltip.style.display = 'none';
+  });
+})();

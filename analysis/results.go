@@ -9,6 +9,8 @@ type BinTension struct {
 	WBar        float64 `json:"w_bar"`      // Vbar² / ΣVbar² — baryonic weight
 	Deficit     float64 `json:"deficit"`    // max(0, 1 - Vbar²/Vobs²) — local DM fraction
 	GBarA0      float64 `json:"g_bar_a0"`   // baryonic centripetal accel in units of a₀
+	VObs        float64 `json:"vobs_kms"`   // observed rotation velocity (km/s)
+	VBar        float64 `json:"vbar_kms"`   // baryonic rotation velocity = sqrt(Vgas²+Vdisk²+Vbulge²) km/s
 }
 
 // GalaxyResult holds the full analysis for one galaxy.

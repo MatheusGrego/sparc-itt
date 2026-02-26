@@ -168,6 +168,8 @@ func AnalyzeGalaxy(ctx context.Context, g *data.Galaxy, logger *slog.Logger) (*G
 			WBar:        vBar2 / totalBar,
 			Deficit:     deficit,
 			GBarA0:      gbarA0,
+			VObs:        bin.Vobs,
+			VBar:        math.Sqrt(vBar2),
 		}
 		gr.Bins = append(gr.Bins, bt)
 

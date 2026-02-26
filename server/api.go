@@ -46,7 +46,7 @@ func (s *Server) handleGalaxies(w http.ResponseWriter, r *http.Request) {
 		PhaseName   string  `json:"phase_name"`
 		AnomalyRate float64 `json:"anomaly_rate"`
 	}
-	var out []summary
+	out := make([]summary, 0, len(s.results.Galaxies))
 	for _, g := range s.results.Galaxies {
 		out = append(out, summary{
 			Name: g.Name, BinCount: g.BinCount,
@@ -75,7 +75,7 @@ func (s *Server) handlePhases(w http.ResponseWriter, r *http.Request) {
 		Phase int    `json:"phase"`
 		Label string `json:"label"`
 	}
-	var out []phaseEntry
+	out := make([]phaseEntry, 0, len(s.results.Galaxies))
 	for _, g := range s.results.Galaxies {
 		out = append(out, phaseEntry{Name: g.Name, Phase: g.Phase, Label: g.PhaseName})
 	}

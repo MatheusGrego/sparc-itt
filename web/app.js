@@ -235,6 +235,7 @@ function renderGraph(g) {
 /* ── Plasma colormap ── */
 // Maps t in [0,1] to RGB string. 3-stop: black → purple → orange-red
 function plasmaColor(t) {
+  t = Math.max(0, Math.min(1, t));
   let r, g, b;
   if (t <= 0.5) {
     const s = t * 2;

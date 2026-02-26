@@ -11,30 +11,36 @@ func TestGalaxyToEvents(t *testing.T) {
 	g := &data.Galaxy{
 		Name: "TestGalaxy",
 		Bins: []data.RadialBin{
-			{Radius: 1.0, Vobs: 100, Vgas: 20, Vdisk: 90, Vbulge: 10},  // well explained
-			{Radius: 5.0, Vobs: 150, Vgas: 15, Vdisk: 50, Vbulge: 5},   // poorly explained
+			{Radius: 1.0, Vobs: 100, Vgas: 20, Vdisk: 90, Vbulge: 10},
+			{Radius: 5.0, Vobs: 150, Vgas: 15, Vdisk: 50, Vbulge: 5},
 		},
 	}
 
 	events := model.GalaxyToEvents(g)
 
-	// 4 events per bin (gas, disk, bulge, unknown) = 8 total
-	if len(events) != 8 {
-		t.Fatalf("expected 8 events, got %d", len(events))
+	// 2 events per bin (observed, baryonic) = 4 total
+	if len(events) != 4 {
+		t.Fatalf("expected 4 events, got %d", len(events))
 	}
 
-	// First bin: Vobs²=10000, Vgas²=400, Vdisk²=8100, Vbulge²=100
-	// fGas=0.04, fDisk=0.81, fBulge=0.01, fUnknown=0.14
-	gasWeight := events[0].Weight
-	if gasWeight < 0.03 || gasWeight > 0.05 {
-		t.Errorf("gas fraction for bin 0: expected ~0.04, got %f", gasWeight)
+	// Check source names
+	if events[0].Source != "observed" {
+		t.Errorf("expected source 'observed', got %q", events[0].Source)
+	}
+	if events[1].Source != "baryonic" {
+		t.Errorf("expected source 'baryonic', got %q", events[1].Source)
 	}
 
-	// Second bin: Vobs²=22500, Vgas²=225, Vdisk²=2500, Vbulge²=25
-	// fUnknown = 1 - (225+2500+25)/22500 = 1 - 0.122 = 0.878
-	unknownWeight := events[7].Weight // 4th event of 2nd bin
-	if unknownWeight < 0.85 || unknownWeight > 0.90 {
-		t.Errorf("unknown fraction for bin 1: expected ~0.878, got %f", unknownWeight)
+	// Weights for 'observed' must sum to 1.0 across all bins
+	obsSum := events[0].Weight + events[2].Weight
+	if obsSum < 0.999 || obsSum > 1.001 {
+		t.Errorf("observed weights sum to %f, expected 1.0", obsSum)
+	}
+
+	// Weights for 'baryonic' must sum to 1.0 across all bins
+	barSum := events[1].Weight + events[3].Weight
+	if barSum < 0.999 || barSum > 1.001 {
+		t.Errorf("baryonic weights sum to %f, expected 1.0", barSum)
 	}
 }
 
@@ -44,19 +50,61 @@ func TestGalaxyToEventsWeightsSumToOne(t *testing.T) {
 		Bins: []data.RadialBin{
 			{Radius: 1.0, Vobs: 100, Vgas: 30, Vdisk: 80, Vbulge: 20},
 			{Radius: 3.0, Vobs: 200, Vgas: 10, Vdisk: 40, Vbulge: 5},
+			{Radius: 6.0, Vobs: 180, Vgas: 5, Vdisk: 20, Vbulge: 0},
 		},
 	}
 
 	events := model.GalaxyToEvents(g)
+	if len(events) != 6 {
+		t.Fatalf("expected 6 events, got %d", len(events))
+	}
 
-	// Check weights sum to ~1.0 per radial bin
-	for binIdx := 0; binIdx < 2; binIdx++ {
-		sum := 0.0
-		for j := 0; j < 4; j++ {
-			sum += events[binIdx*4+j].Weight
+	// Sum observed weights (events 0, 2, 4)
+	obsSum := 0.0
+	barSum := 0.0
+	for i := 0; i < len(events); i += 2 {
+		obsSum += events[i].Weight
+		barSum += events[i+1].Weight
+	}
+	if obsSum < 0.999 || obsSum > 1.001 {
+		t.Errorf("observed weights sum to %f, expected ~1.0", obsSum)
+	}
+	if barSum < 0.999 || barSum > 1.001 {
+		t.Errorf("baryonic weights sum to %f, expected ~1.0", barSum)
+	}
+}
+
+func TestGalaxyToEventsOverExplainedBinsNoClamp(t *testing.T) {
+	// Galaxy where disk massively over-explains Vobs (maximum disk case)
+	// Old encoding would clamp fUnknown to 0 and lose the negative residual
+	// New encoding has no clamping — both distributions are always valid
+	g := &data.Galaxy{
+		Name: "MaxDisk",
+		Bins: []data.RadialBin{
+			{Radius: 0.5, Vobs: 50, Vgas: 20, Vdisk: 80, Vbulge: 0},  // Vdisk >> Vobs
+			{Radius: 5.0, Vobs: 100, Vgas: 10, Vdisk: 30, Vbulge: 0}, // normal
+		},
+	}
+
+	events := model.GalaxyToEvents(g)
+	if len(events) != 4 {
+		t.Fatalf("expected 4 events, got %d", len(events))
+	}
+
+	// All weights must be positive (no clamping artifacts)
+	for i, ev := range events {
+		if ev.Weight < 0 {
+			t.Errorf("event %d has negative weight %f", i, ev.Weight)
 		}
-		if sum < 0.99 || sum > 1.01 {
-			t.Errorf("bin %d weights sum to %f, expected ~1.0", binIdx, sum)
-		}
+	}
+
+	// Both distributions still sum to 1.0
+	obsSum := events[0].Weight + events[2].Weight
+	barSum := events[1].Weight + events[3].Weight
+	if obsSum < 0.999 || obsSum > 1.001 {
+		t.Errorf("observed sum %f != 1.0", obsSum)
+	}
+	if barSum < 0.999 || barSum > 1.001 {
+		t.Errorf("baryonic sum %f != 1.0", barSum)
 	}
 }

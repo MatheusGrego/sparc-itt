@@ -1,0 +1,69 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #0a0a14;
+  --surface: #111124;
+  --border:  #1f1f3a;
+  --text:    #c8d0e0;
+  --dim:     #5a6070;
+  --cyan:    #00e5ff;
+  --gold:    #ffd700;
+  --orange:  #ff7043;
+  --amber:   #ffb300;
+  --blue:    #4fc3f7;
+  --font:    'JetBrains Mono', 'Fira Mono', monospace;
+}
+
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13px; }
+
+/* ── Header ── */
+#header {
+  display: flex; align-items: center; gap: 16px; padding: 10px 20px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+#header h1 { font-size: 15px; color: var(--cyan); letter-spacing: 0.1em; }
+#galaxy-select {
+  background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  padding: 4px 8px; font-family: var(--font); font-size: 12px;
+}
+.chip { color: var(--dim); font-size: 11px; }
+.chip span { color: var(--text); margin-left: 4px; }
+
+/* ── Main grid ── */
+#main {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 1px;
+  background: var(--border);
+  height: calc(100vh - 44px - 1px);
+  overflow: hidden;
+}
+
+/* ── Left panel: galaxy map ── */
+#left-panel {
+  background: var(--bg); padding: 16px;
+  display: flex; flex-direction: column; gap: 12px;
+  overflow-y: auto;
+}
+#galaxy-canvas { display: block; border: 1px solid var(--border); }
+#map-legend { font-size: 10px; color: var(--dim); line-height: 1.6; }
+#map-legend .mond  { color: var(--cyan); }
+#map-legend .peak  { color: var(--gold); }
+
+/* ── Right panel: charts ── */
+#right-panel {
+  background: var(--bg); padding: 16px;
+  display: flex; flex-direction: column; gap: 12px;
+  overflow-y: auto;
+}
+.chart-wrap { position: relative; height: 160px; }
+.chart-label { font-size: 10px; color: var(--dim); margin-bottom: 4px; }
+
+/* ── Bottom: ITT graph ── */
+#bottom-panel {
+  grid-column: 1 / -1;
+  background: var(--surface); border-top: 1px solid var(--border);
+  padding: 12px 20px;
+}
+#graph-container { width: 100%; min-height: 280px; }
+#graph-note { color: var(--dim); font-size: 11px; padding: 8px 0; }

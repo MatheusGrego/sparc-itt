@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>sparc-itt</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="header">
+  <h1>sparc-itt</h1>
+  <select id="galaxy-select"><option>loading…</option></select>
+  <span class="chip">τ̄ <span id="chip-tau">—</span></span>
+  <span class="chip">JSD <span id="chip-jsd">—</span></span>
+  <span class="chip">r_MOND <span id="chip-mond">—</span></span>
+  <span class="chip">bins <span id="chip-bins">—</span></span>
+  <span class="chip">phase <span id="chip-phase">—</span></span>
+</div>
+
+<div id="main">
+  <!-- Left: galaxy map -->
+  <div id="left-panel">
+    <canvas id="galaxy-canvas" width="400" height="400"></canvas>
+    <div id="map-legend">
+      <span class="mond">── MOND crossing radius</span> &nbsp;
+      <span class="peak">── peak tension radius</span><br>
+      color intensity = informational tension τ
+    </div>
+  </div>
+
+  <!-- Right: charts -->
+  <div id="right-panel">
+    <div>
+      <div class="chart-label">rotation curve — Vobs vs Vbar (km/s)</div>
+      <div class="chart-wrap"><canvas id="chart-rotation"></canvas></div>
+    </div>
+    <div>
+      <div class="chart-label">tension τ(r)</div>
+      <div class="chart-wrap"><canvas id="chart-tension"></canvas></div>
+    </div>
+    <div>
+      <div class="chart-label">baryonic acceleration g_bar / a₀</div>
+      <div class="chart-wrap"><canvas id="chart-gbar"></canvas></div>
+    </div>
+    <div>
+      <div class="chart-label">ITT weights — wObs vs wBar (normalised)</div>
+      <div class="chart-wrap"><canvas id="chart-weights"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom: ITT graph -->
+<div id="bottom-panel">
+  <div id="graph-note">select a galaxy to load the ITT graph</div>
+  <div id="graph-container"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://unpkg.com/@hpcc-js/wasm@2.13.0/dist/graphviz.umd.js" type="javascript/worker"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-graphviz@5.1.0/build/d3-graphviz.min.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>

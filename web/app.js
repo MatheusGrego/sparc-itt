@@ -48,8 +48,160 @@ function updateChips(g) {
   document.getElementById('chip-phase').textContent = g.phase_name;
 }
 
+/* ── Shared chart defaults ── */
+const CHART_DEFAULTS = {
+  responsive: true,
+  maintainAspectRatio: false,
+  animation: { duration: 200 },
+  plugins: { legend: { display: false } },
+  scales: {
+    x: {
+      grid: { color: '#1f1f3a' },
+      ticks: { color: '#5a6070', font: { family: 'monospace', size: 10 } },
+    },
+    y: {
+      grid: { color: '#1f1f3a' },
+      ticks: { color: '#5a6070', font: { family: 'monospace', size: 10 } },
+    },
+  },
+};
+
+function makeChart(id, config) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id), config);
+  return charts[id];
+}
+
+function renderCharts(g) {
+  const bins  = g.bins;
+  const radii = bins.map(b => b.radius.toFixed(2));
+
+  // ── Chart 1: Rotation curve (km/s) ──
+  makeChart('chart-rotation', {
+    type: 'line',
+    data: {
+      labels: radii,
+      datasets: [
+        {
+          label: 'Vobs',
+          data: bins.map(b => b.vobs_kms),
+          borderColor: '#4fc3f7', borderWidth: 1.5,
+          pointRadius: 0, tension: 0.3, fill: false,
+        },
+        {
+          label: 'Vbar',
+          data: bins.map(b => b.vbar_kms),
+          borderColor: '#ffb300', borderWidth: 1.5,
+          pointRadius: 0, tension: 0.3, fill: false,
+        },
+      ],
+    },
+    options: {
+      ...CHART_DEFAULTS,
+      plugins: {
+        legend: {
+          display: true,
+          labels: { color: '#5a6070', font: { family: 'monospace', size: 10 }, boxWidth: 12 },
+        },
+      },
+      scales: {
+        ...CHART_DEFAULTS.scales,
+        x: { ...CHART_DEFAULTS.scales.x, title: { display: true, text: 'r (kpc)', color: '#5a6070' } },
+        y: { ...CHART_DEFAULTS.scales.y, title: { display: true, text: 'km/s', color: '#5a6070' } },
+      },
+    },
+  });
+
+  // ── Chart 2: Tension τ(r) ──
+  makeChart('chart-tension', {
+    type: 'line',
+    data: {
+      labels: radii,
+      datasets: [{
+        data: bins.map(b => b.tension),
+        borderColor: '#ff7043', borderWidth: 1.5,
+        pointRadius: bins.map(b =>
+          Math.abs(b.radius - g.peak_tension_radius) < 0.01 ? 5 : 0),
+        pointBackgroundColor: '#ffd700',
+        tension: 0.2, fill: false,
+      }],
+    },
+    options: {
+      ...CHART_DEFAULTS,
+      scales: {
+        ...CHART_DEFAULTS.scales,
+        x: { ...CHART_DEFAULTS.scales.x, title: { display: true, text: 'r (kpc)', color: '#5a6070' } },
+        y: { ...CHART_DEFAULTS.scales.y, title: { display: true, text: 'τ', color: '#5a6070' } },
+      },
+    },
+  });
+
+  // ── Chart 3: g_bar / a₀ ──
+  makeChart('chart-gbar', {
+    type: 'line',
+    data: {
+      labels: radii,
+      datasets: [
+        {
+          data: bins.map(b => b.g_bar_a0),
+          borderColor: '#ab47bc', borderWidth: 1.5,
+          pointRadius: 0, tension: 0.2, fill: false,
+        },
+        {
+          data: bins.map(() => 1.0),
+          borderColor: '#00e5ff', borderWidth: 1, borderDash: [4, 3],
+          pointRadius: 0, fill: false,
+        },
+      ],
+    },
+    options: {
+      ...CHART_DEFAULTS,
+      scales: {
+        ...CHART_DEFAULTS.scales,
+        x: { ...CHART_DEFAULTS.scales.x, title: { display: true, text: 'r (kpc)', color: '#5a6070' } },
+        y: { ...CHART_DEFAULTS.scales.y, title: { display: true, text: 'g_bar / a₀', color: '#5a6070' } },
+      },
+    },
+  });
+
+  // ── Chart 4: ITT weights wObs vs wBar ──
+  makeChart('chart-weights', {
+    type: 'line',
+    data: {
+      labels: radii,
+      datasets: [
+        {
+          label: 'wObs',
+          data: bins.map(b => b.w_obs),
+          borderColor: '#4fc3f7', backgroundColor: 'rgba(79,195,247,0.15)',
+          borderWidth: 1.5, pointRadius: 0, tension: 0.2, fill: true,
+        },
+        {
+          label: 'wBar',
+          data: bins.map(b => b.w_bar),
+          borderColor: '#ffb300', backgroundColor: 'rgba(255,179,0,0.15)',
+          borderWidth: 1.5, pointRadius: 0, tension: 0.2, fill: true,
+        },
+      ],
+    },
+    options: {
+      ...CHART_DEFAULTS,
+      plugins: {
+        legend: {
+          display: true,
+          labels: { color: '#5a6070', font: { family: 'monospace', size: 10 }, boxWidth: 12 },
+        },
+      },
+      scales: {
+        ...CHART_DEFAULTS.scales,
+        x: { ...CHART_DEFAULTS.scales.x, title: { display: true, text: 'r (kpc)', color: '#5a6070' } },
+        y: { ...CHART_DEFAULTS.scales.y, title: { display: true, text: 'weight', color: '#5a6070' } },
+      },
+    },
+  });
+}
+
 /* ── Stubs (filled in later tasks) ── */
-function renderCharts(g)   { /* Task 5 */ }
 function renderGraph(g)    { /* Task 6 */ }
 
 /* ── Plasma colormap ── */

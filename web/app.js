@@ -201,8 +201,36 @@ function renderCharts(g) {
   });
 }
 
-/* ── Stubs (filled in later tasks) ── */
-function renderGraph(g)    { /* Task 6 */ }
+/* ── ITT Graph (d3-graphviz) ── */
+function renderGraph(g) {
+  const note      = document.getElementById('graph-note');
+  const container = document.getElementById('graph-container');
+
+  container.innerHTML = '';
+
+  const MAX_BINS = 25;
+  if (g.bin_count > MAX_BINS) {
+    note.textContent =
+      `${g.bin_count} bins — ITT graph too large to render legibly (limit ${MAX_BINS})`;
+    note.style.display = 'block';
+    return;
+  }
+
+  note.style.display = 'none';
+
+  const dot = g.graph_dot
+    .replace(
+      /^digraph \{/,
+      'digraph {\n  graph [bgcolor="#0a0a14"];\n  node [style=filled fillcolor="#1a1a2e" fontcolor="#c8d0e0" color="#1f1f3a" fontname="monospace"];\n  edge [color="#4fc3f7" fontcolor="#5a6070" fontname="monospace"];'
+    );
+
+  d3.select('#graph-container')
+    .graphviz({ useWorker: false })
+    .width(container.clientWidth || 800)
+    .height(280)
+    .fit(true)
+    .renderDot(dot);
+}
 
 /* ── Plasma colormap ── */
 // Maps t in [0,1] to RGB string. 3-stop: black → purple → orange-red

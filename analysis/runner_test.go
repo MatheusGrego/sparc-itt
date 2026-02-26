@@ -3,6 +3,7 @@ package analysis_test
 import (
 	"context"
 	"log/slog"
+	"math"
 	"os"
 	"testing"
 
@@ -37,5 +38,9 @@ func TestBinTensionVelocityFields(t *testing.T) {
 	}
 	if gr.Bins[0].VObs != 80.0 {
 		t.Errorf("bin 0: VObs=%f, want 80.0", gr.Bins[0].VObs)
+	}
+	wantVBar0 := math.Sqrt(20*20 + 60*60)
+	if math.Abs(gr.Bins[0].VBar-wantVBar0) > 0.001 {
+		t.Errorf("bin 0: VBar=%f, want %f", gr.Bins[0].VBar, wantVBar0)
 	}
 }

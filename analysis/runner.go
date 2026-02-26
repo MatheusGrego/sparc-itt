@@ -132,6 +132,9 @@ func AnalyzeGalaxy(ctx context.Context, g *data.Galaxy, logger *slog.Logger) (*G
 		totalObs += b.Vobs * b.Vobs
 		totalBar += b.Vgas*b.Vgas + b.Vdisk*b.Vdisk + b.Vbulge*b.Vbulge
 	}
+	if totalObs == 0 || totalBar == 0 {
+		return gr, nil
+	}
 
 	tensionMap := make(map[string]float64)
 	concealMap := make(map[string]float64)

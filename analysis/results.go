@@ -26,6 +26,10 @@ type GalaxyResult struct {
 	GlobalJSD         float64      `json:"global_jsd"`         // JSD(Vobs²_norm, Vbar²_norm)
 	PeakTensionRadius float64      `json:"peak_tension_radius"` // radius of max-tension bin
 	MONDRadius        float64      `json:"mond_radius"`         // radius where g_bar ≈ a₀; -1 if galaxy is deep-MOND
+	TauInnerFrac      float64      `json:"tau_inner_frac"`      // mean τ inner-half / mean τ outer-half
+	TauPeakPosNorm    float64      `json:"tau_peak_pos_norm"`   // r_peak_τ / r_max ∈ [0,1]
+	TauMonotonicity   float64      `json:"tau_monotonicity"`    // Spearman ρ(r, τ) ∈ [−1,1]
+	ProfileClass      string       `json:"profile_class"`       // cusp | core | outer | flat
 	GraphJSON         string       `json:"graph_json"`
 	GraphDOT          string       `json:"graph_dot"`
 }

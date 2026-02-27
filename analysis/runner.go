@@ -182,6 +182,8 @@ func AnalyzeGalaxy(ctx context.Context, g *data.Galaxy, logger *slog.Logger) (*G
 		}
 	}
 	gr.PeakTensionRadius = peakRadius
+	gr.TauInnerFrac, gr.TauPeakPosNorm, gr.TauMonotonicity, gr.ProfileClass =
+		ClassifyProfile(gr.Bins)
 
 	return gr, nil
 }

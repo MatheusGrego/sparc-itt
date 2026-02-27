@@ -68,6 +68,10 @@ func ClassifyProfile(bins []BinTension) (tauInnerFrac, tauPeakPosNorm, tauMonoto
 		profileClass = "cusp"
 	case tauPeakPosNorm > 0.65 || tauMonotonicity > 0.3:
 		profileClass = "outer"
+	// core: peak at mid-range radius. The tauInnerFrac < 0.8 guard from the
+	// original spec was dropped: a low inner-half with a mid-range peak
+	// almost always produces mono > 0.3, causing the outer rule to fire first.
+	// Mid-range peak position is sufficient to distinguish core from outer/cusp.
 	case tauPeakPosNorm >= 0.2 && tauPeakPosNorm <= 0.65:
 		profileClass = "core"
 	default:

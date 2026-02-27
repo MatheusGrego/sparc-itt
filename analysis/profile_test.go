@@ -66,6 +66,9 @@ func TestClassifyProfile_Core(t *testing.T) {
 	if class != "core" {
 		t.Errorf("class = %q, want core (innerFrac=%.3f, peakNorm=%.3f)", class, innerFrac, peakNorm)
 	}
+	if peakNorm < 0.2 || peakNorm > 0.65 {
+		t.Errorf("peakNorm = %.3f, want in [0.2, 0.65] for core", peakNorm)
+	}
 }
 
 // edge: empty bins → flat, no panic

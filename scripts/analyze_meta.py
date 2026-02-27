@@ -184,6 +184,38 @@ def main():
         tn = t_names.get(g["T"], str(g["T"]))
         print(f"  {g['name']:12s} {tn:>5} {g['Q']:>2} {g['mean_tension']:9.4f} {g['global_jsd']:8.4f} {md:8.3f} {g['mond_radius']:8.2f}")
 
+    # -- Profile class distribution ----------------------------------------------
+    print("\n## Profile class distribution by Hubble type\n")
+    classes = ['cusp', 'core', 'outer', 'flat']
+    type_groups = {
+        'Early (S0-Sb, T<=3)':   [g for g in merged if g['T'] <= 3],
+        'Mid (Sbc-Sc, T=4-5)':   [g for g in merged if 4 <= g['T'] <= 5],
+        'Late (Scd-Sd, T=6-7)':  [g for g in merged if 6 <= g['T'] <= 7],
+        'Irr (T>=8)':             [g for g in merged if g['T'] >= 8],
+    }
+    header = f"{'Type':<24}" + "".join(f"{c:>8}" for c in classes) + f"{'n':>6}"
+    print(header)
+    print("-" * len(header))
+    for label, group in type_groups.items():
+        n = len(group)
+        if n == 0:
+            continue
+        counts = {c: sum(1 for g in group if g.get('profile_class') == c) for c in classes}
+        row = f"{label:<24}" + "".join(f"{counts[c]:>8}" for c in classes) + f"{n:>6}"
+        print(row)
+
+    # -- Profile class vs deficit ------------------------------------------------
+    print("\n## Mean deficit by profile class\n")
+    for cls in classes:
+        subset = [g for g in merged if g.get('profile_class') == cls]
+        if not subset:
+            continue
+        mean_def = sum(
+            sum(b["deficit"] for b in g["bins"]) / len(g["bins"])
+            for g in subset if g["bins"]
+        ) / sum(1 for g in subset if g["bins"])
+        print(f"  {cls:<8}: n={len(subset):>3}  mean_deficit={mean_def:.3f}")
+
 
 if __name__ == "__main__":
     main()

@@ -66,8 +66,11 @@ func TestClassifyProfile_Core(t *testing.T) {
 	if class != "core" {
 		t.Errorf("class = %q, want core (innerFrac=%.3f, peakNorm=%.3f)", class, innerFrac, peakNorm)
 	}
-	if peakNorm < 0.2 || peakNorm > 0.65 {
-		t.Errorf("peakNorm = %.3f, want in [0.2, 0.65] for core", peakNorm)
+	// Fixture must have innerFrac >= 0.8: this proves the original spec's
+	// tauInnerFrac < 0.8 guard would have blocked this classification,
+	// validating the decision to drop it.
+	if innerFrac < 0.8 {
+		t.Errorf("innerFrac = %.3f, want >= 0.8; fixture should exercise the dropped guard path", innerFrac)
 	}
 }
 

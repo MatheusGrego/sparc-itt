@@ -46,6 +46,9 @@ function updateChips(g) {
     g.mond_radius > 0 ? g.mond_radius.toFixed(1) + ' kpc' : '—';
   document.getElementById('chip-bins').textContent = g.bin_count;
   document.getElementById('chip-phase').textContent = g.phase_name;
+  const profileEl = document.getElementById('chip-profile');
+  profileEl.textContent = g.profile_class || '—';
+  profileEl.className = 'profile-badge profile-' + (g.profile_class || 'flat');
 }
 
 /* ── Shared chart defaults ── */

@@ -68,3 +68,10 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 }
 #graph-container { width: 100%; min-height: 280px; }
 #graph-note { color: var(--dim); font-size: 11px; padding: 8px 0; }
+
+/* ── Profile morphology badge ── */
+.profile-badge { font-weight: 600; }
+.profile-cusp  { color: #ff4500; }   /* orange-red — concentrated inner */
+.profile-core  { color: #4fc3f7; }   /* cyan — intermediate peak */
+.profile-outer { color: #ab47bc; }   /* purple — outer-dominated */
+.profile-flat  { color: var(--dim); } /* grey — no strong gradient */

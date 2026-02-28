@@ -55,6 +55,10 @@ normalises internally before all computations.
 | `peak_tension_radius` | Radius of the highest-tension bin |
 | `deficit` | max(0, 1 − Vbar²/Vobs²) per bin — local dark-matter fraction proxy |
 | `g_bar_a0` | Baryonic centripetal acceleration in units of a₀ |
+| `profile_class` | τ(r) profile morphology: `cusp` / `core` / `outer` / `flat` |
+| `tau_inner_frac` | mean τ(inner half) / mean τ(outer half) — > 1 means DM concentrated at centre |
+| `tau_peak_pos_norm` | r_peak_τ / r_max ∈ [0,1] — normalised position of tension peak |
+| `tau_monotonicity` | Spearman ρ(r, τ) — negative = tension falls outward (cusp); positive = rises (outer) |
 
 ---
 
@@ -122,6 +126,39 @@ Newtonian-to-MOND transition.
 Newton violation is spread uniformly across all radii, so no single bin is
 structurally unique.
 
+### τ(r) profile morphology
+
+Classification of the *shape* of the tension curve as a proxy for dark-matter
+distribution morphology. Rules applied in order:
+
+1. **cusp** — `tau_inner_frac > 1.5` AND `mono < −0.1` — tension concentrated at centre, falling outward
+2. **outer** — `peak_pos_norm > 0.65` OR `mono > 0.3` — tension dominated by outer disc
+3. **core** — `peak_pos_norm ∈ [0.2, 0.65]` — peak at intermediate radius
+4. **flat** — everything else — no strong gradient
+
+Distribution across 175 galaxies:
+
+| Class | n | mean_deficit | Hubble-type signal |
+|-------|---|-------------|-------------------|
+| outer | 114 (65%) | 0.466 | dominant in late spirals + irregulars |
+| core  | 27 (15%)  | 0.228 | peaks in mid spirals (Sbc–Sc) |
+| cusp  | 17 (10%)  | 0.294 | dominant in early spirals (S0–Sb) |
+| flat  | 17 (10%)  | 0.304 | mixed |
+
+Cross-tab by Hubble type:
+
+```
+Type                     cusp   core  outer   flat     n
+Early (S0-Sb, T<=3)        12      6      1      9    28
+Mid (Sbc-Sc, T=4-5)         4     11     17      2    34
+Late (Scd-Sd, T=6-7)        1      6     22      3    32
+Irr (T>=8)                  0      4     74      3    81
+```
+
+Early spirals are cusp-dominated (baryon-concentrated centres).
+Irregulars are outer-dominated (DM spread across the outer disc).
+The gradient follows Hubble sequence.
+
 ### Two contrasting cases
 
 - **NGC3109** — 80% of gravity unexplained by baryons; τ̄ = 0.017. The
@@ -159,6 +196,7 @@ sparc-itt/
 │   └── graph.go     Galaxy → []itt.Event (2-source: observed / baryonic)
 ├── analysis/
 │   ├── runner.go    AnalyzeGalaxy / AnalyzeAll + globalJSD + mondRadius
+│   ├── profile.go   τ(r) shape classifier (cusp/core/outer/flat)
 │   └── results.go   JSON-serialisable result types
 ├── server/
 │   └── api.go       REST: /api/galaxies  /api/galaxy/:name  /api/phases
@@ -194,7 +232,16 @@ GET /api/phases            name + phase classification for each galaxy
    Q=1 late spirals) rests on 7 galaxies. The t-statistic is significant
    (t = 3.84), but the result needs a larger, dedicated sample to be robust.
 
-4. **Per-engine-per-galaxy design.** One ITT Engine instance per galaxy.
+4. **Profile class thresholds are heuristic.** The cusp/core/outer/flat
+   boundaries (1.5, 0.65, 0.3) were chosen to produce interpretable categories
+   on SPARC data. They are not derived from physical first principles.
+
+5. **`outer` class is partially driven by truncation.** 50/114 outer galaxies
+   have `tau_peak_pos_norm = 1.0` exactly — the tension is still rising at the
+   last measured bin. These are classified outer by position, not by a genuine
+   outer DM halo peak.
+
+6. **Per-engine-per-galaxy design.** One ITT Engine instance per galaxy.
    Graph size (10–50 nodes) is below the threshold where GPU acceleration helps.
 
 ---
